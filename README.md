@@ -60,3 +60,13 @@ python3 scripts/build.py
 
 GitHub Actions also rebuilds `source.json` every 6 hours, which keeps the upstream apps current.
 If an upstream is down, its last good copy is used.
+
+## Hosting on Netlify
+
+`netlify.toml` is already set up. Netlify publishes only `source.json` and `icons/`, and redeploys on every push,
+including the 6-hourly rebuild from GitHub Actions.
+
+1. Sign in at app.netlify.com, then go to **Add new site → Import an existing project → GitHub** and pick `feather-repo`.
+2. Leave the build settings as they are, since they come from `netlify.toml`, and click **Deploy**.
+3. Optional: under Site configuration → **Change site name**, pick a name, e.g. `abimael-feather`.
+4. In Feather, add `https://YOUR-SITE.netlify.app/source.json`.
