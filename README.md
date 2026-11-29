@@ -15,9 +15,8 @@ One Feather source that combines your own IPAs with apps pulled from existing so
 3. On GitHub, create a release with the tag `ipas`. Your IPA files go there as assets
    (they don't go in the repo itself, because git files are capped at 100 MB).
 4. Under Settings → Actions → General → Workflow permissions, choose "Read and write".
-5. In Feather, go to Sources → add:
-   `https://raw.githubusercontent.com/abimaelfrancot/feather-repo/refs/heads/main/source.json`
-   (the `refs/heads/` form avoids a stale cached copy GitHub sometimes serves for the short `main/` URL)
+5. In Feather, go to Sources → add: `https://abirepo.netlify.app/source.json`
+   (fallback without Netlify: `https://raw.githubusercontent.com/abimaelfrancot/feather-repo/refs/heads/main/source.json`)
 
 ## Adding existing repos
 
@@ -69,4 +68,4 @@ including the 6-hourly rebuild from GitHub Actions.
 1. Sign in at app.netlify.com, then go to **Add new site → Import an existing project → GitHub** and pick `feather-repo`.
 2. Leave the build settings as they are, since they come from `netlify.toml`, and click **Deploy**.
 3. Optional: under Site configuration → **Change site name**, pick a name, e.g. `abimael-feather`.
-4. In Feather, add `https://YOUR-SITE.netlify.app/source.json`.
+4. In Feather, add `https://abirepo.netlify.app/source.json` (live now).

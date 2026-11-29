@@ -5,7 +5,7 @@
       "bundleIdentifier": "com.jobfranco.sportapp",
       "developerName": "Abimael Franco",
       "localizedDescription": "My sports app.",
-      "iconURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/icons/com.jobfranco.sportapp.png",
+      "iconURL": "https://abirepo.netlify.app/icons/com.jobfranco.sportapp.png",
       "versions": [
         {
           "version": "1.0.0",

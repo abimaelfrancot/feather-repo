@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.jobfranco.sportapp",
       "developerName": "Abimael Franco",
       "localizedDescription": "My sports app.",
-      "iconURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/icons/com.jobfranco.sportapp.png",
+      "iconURL": "https://abirepo.netlify.app/icons/com.jobfranco.sportapp.png",
       "versions": [
         {
           "version": "1.0.0",
@@ -237,7 +237,7 @@
       "bundleIdentifier": "com.google.ios.youtube",
       "developerName": "itzzace",
       "localizedDescription": "YouTube with the YTKACE tweak. Auto-tracked from github.com/itzzace/ytkace releases.",
-      "iconURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/icons/com.google.ios.youtube.png",
+      "iconURL": "https://abirepo.netlify.app/icons/com.google.ios.youtube.png",
       "versions": [
         {
           "version": "21.47.6",

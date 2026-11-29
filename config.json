@@ -10,7 +10,7 @@
   "output": "source.json",
   "localApps": "apps.json",
   "releaseBaseURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/",
-  "rawBaseURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/",
+  "rawBaseURL": "https://abirepo.netlify.app/",
 
   "githubReleases": [
     {
