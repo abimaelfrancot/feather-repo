@@ -78,6 +78,54 @@ def normalize(app):
     return app
 
 
+def clean(o):
+    """Drop empty strings/None recursively: Feather fails on e.g. "iconURL": ""."""
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items() if v not in ("", None)}
+    if isinstance(o, list):
+        return [clean(v) for v in o if v not in ("", None)]
+    return o
+
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ][\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$")
+
+
+def _valid_url(u):
+    return isinstance(u, str) and re.match(r"^https?://\S+$", u) is not None
+
+
+def _valid_date(d):
+    return isinstance(d, (int, float)) or (isinstance(d, str) and (
+        _DATE_RE.match(d.strip()) or re.fullmatch(r"\d+(\.\d+)?", d.strip())
+        or re.match(r"^[A-Z][a-z]{2},? ", d.strip())))
+
+
+def feather_problems(app):
+    """Mirror the strict parts of Feather's AltSourceKit decoder (ASRepository.swift).
+    Any problem here would make Feather reject the WHOLE source."""
+    p = []
+    if not _valid_url(app.get("iconURL")):
+        p.append("iconURL missing/invalid (required by Feather)")
+    for k in ("downloadURL",):
+        if k in app and not _valid_url(app[k]):
+            p.append(f"{k} invalid")
+    for k in ("versionDate", "date"):
+        if k in app and not _valid_date(app[k]):
+            p.append(f"{k} unparseable: {app[k]!r}")
+    if "screenshotURLs" in app and not all(_valid_url(u) for u in app["screenshotURLs"]):
+        p.append("screenshotURLs contains an invalid URL")
+    if "permissions" in app and not all(
+            isinstance(x, dict) and isinstance(x.get("type"), str) and isinstance(x.get("usageDescription"), str)
+            for x in app["permissions"]):
+        p.append("permissions malformed")
+    for v in app.get("versions", []):
+        if not isinstance(v.get("version"), str):
+            p.append("a version is missing its version string")
+        if "downloadURL" in v and not _valid_url(v["downloadURL"]):
+            p.append(f"version {v.get('version')} downloadURL invalid")
+    return p
+
+
 def tracked_app(spec, cfg, meta_cache):
     """Build an app entry from a GitHub repo's releases, picking the asset matching spec['asset']."""
     repo = spec["repo"]
@@ -153,10 +201,17 @@ def main():
 
     def add(app):
         app = normalize(app) if app else None
-        if app and app["bundleIdentifier"] not in merged:
-            merged[app["bundleIdentifier"]] = app
-            return True
-        return False
+        if not app or app["bundleIdentifier"] in merged:
+            return False
+        app.pop("marketplaceID", None)  # Feather rejects AltStore PAL entries
+        app = clean(app)
+        problems = feather_problems(app)
+        if problems:
+            print(f"  ! dropping {app.get('name')} ({app['bundleIdentifier']}): {'; '.join(problems)}",
+                  file=sys.stderr)
+            return False
+        merged[app["bundleIdentifier"]] = app
+        return True
 
     local_path = os.path.join(ROOT, cfg.get("localApps", "apps.json"))
     local = load_json(local_path).get("apps", []) if os.path.exists(local_path) else []
@@ -197,7 +252,14 @@ def main():
         "apps": sorted(merged.values(), key=lambda a: a["name"].lower()),
         "news": [],
     }
-    out = os.path.join(ROOT, cfg.get("output", "source.json"))
+    source = clean(source)
+    source["news"] = []
+    for k in ("iconURL", "website", "headerURL"):
+        if k in source and not _valid_url(source[k]):
+            print(f"  ! removing invalid source {k}: {source.pop(k)!r}", file=sys.stderr)
+    if not source["apps"]:
+        sys.exit("no valid apps - not writing source.json (Feather rejects empty sources)")
+    out =os.path.join(ROOT, cfg.get("output", "source.json"))
     with open(out, "w", encoding="utf-8") as f:
         json.dump(source, f, indent=2, ensure_ascii=False)
         f.write("\n")

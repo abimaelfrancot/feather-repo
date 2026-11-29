@@ -3,7 +3,6 @@
   "identifier": "com.abimaelfrancot.repo",
   "subtitle": "My apps plus a few favorites",
   "description": "A combined source for Feather.",
-  "iconURL": "",
   "website": "https://github.com/abimaelfrancot/feather-repo",
   "tintColor": "#848ef9",
   "apps": [
@@ -18,7 +17,6 @@
           "version": "1.0.0",
           "buildVersion": "1",
           "date": "2026-11-28",
-          "localizedDescription": "",
           "downloadURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/SportApp-1.0.0.ipa",
           "size": 14784880,
           "minOSVersion": "16.4"
@@ -26,7 +24,6 @@
       ],
       "version": "1.0.0",
       "versionDate": "2026-11-28",
-      "versionDescription": "",
       "downloadURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/SportApp-1.0.0.ipa",
       "size": 14784880
     },
@@ -232,7 +229,6 @@
       "appPermissions": {},
       "version": "9.10.9",
       "versionDate": "2026-11-08T8:00:00Z",
-      "versionDescription": "",
       "downloadURL": "https://files.catbox.moe/9tmvx3.ipa",
       "size": 132877139
     },
