@@ -21,12 +21,14 @@ jobs:
           key: upstream-${{ github.run_id }}
           restore-keys: upstream-
       - run: python3 scripts/build.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit source.json if changed
         run: |
-          if ! git diff --quiet -- source.json || [ -n "$(git ls-files --others -- source.json)" ]; then
+          if [ -n "$(git status --porcelain -- source.json icons)" ]; then
             git config user.name "github-actions"
             git config user.email "github-actions@users.noreply.github.com"
-            git add source.json
+            git add source.json icons
             git commit -m "Update source.json"
             git push
           fi

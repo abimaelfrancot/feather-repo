@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Merge upstream sources + your own apps into one Feather/AltStore-format source.
+"""Merge your apps + GitHub-release-tracked apps + upstream sources into one Feather source.
 
 Usage: python3 scripts/build.py [config.json]
 
 Priority when the same bundle ID appears more than once:
-  your apps.json  >  upstreams in the order listed in config.json
+  apps.json  >  githubReleases  >  upstreams (in the order listed)
 If an upstream can't be fetched, the last good copy in .cache/ is used.
 """
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ipa_utils import UA, extract_icon, open_remote_ipa, read_info  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".cache")
+META_CACHE = os.path.join(CACHE, "release-meta.json")
 
 
 def load_json(path):
@@ -22,12 +27,16 @@ def load_json(path):
         return json.load(f)
 
 
+def http_json(url, headers=None):
+    req = urllib.request.Request(url, headers={**UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8-sig"))
+
+
 def fetch(url):
     cache_file = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + ".json")
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "feather-repo-builder/1.0"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            data = json.loads(r.read().decode("utf-8-sig"))
+        data = http_json(url)
         os.makedirs(CACHE, exist_ok=True)
         with open(cache_file, "w", encoding="utf-8") as f:
             json.dump(data, f)
@@ -69,38 +78,112 @@ def normalize(app):
     return app
 
 
+def tracked_app(spec, cfg, meta_cache):
+    """Build an app entry from a GitHub repo's releases, picking the asset matching spec['asset']."""
+    repo = spec["repo"]
+    pattern = re.compile(spec.get("asset", r"\.ipa$"))
+    headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    releases = http_json(f"https://api.github.com/repos/{repo}/releases?per_page=20", headers)
+
+    versions, info, zf = [], None, None
+    for rel in releases:
+        if rel.get("draft") or (rel.get("prerelease") and not spec.get("prereleases")):
+            continue
+        asset = next((a for a in rel.get("assets", []) if pattern.search(a["name"])), None)
+        if not asset:
+            continue
+        url = asset["browser_download_url"]
+        meta = meta_cache.get(url)
+        if meta is None:
+            print(f"  reading {asset['name']} (partial download)")
+            zf = open_remote_ipa(url)
+            i = read_info(zf)
+            meta = {k: i.get(k, "") for k in ("CFBundleIdentifier", "CFBundleDisplayName", "CFBundleName",
+                                              "CFBundleShortVersionString", "CFBundleVersion",
+                                              "MinimumOSVersion")}
+            meta_cache[url] = meta
+        if info is None:
+            info = meta
+        notes = (rel.get("body") or "").strip()
+        versions.append({
+            "version": meta["CFBundleShortVersionString"] or rel["tag_name"].lstrip("v"),
+            "buildVersion": meta["CFBundleVersion"],
+            "date": rel["published_at"][:10],
+            "localizedDescription": f"{rel.get('name') or rel['tag_name']}\n\n{notes}".strip()[:4000],
+            "downloadURL": url,
+            "size": asset["size"],
+            "minOSVersion": meta["MinimumOSVersion"],
+        })
+        if len(versions) >= spec.get("maxVersions", 5):
+            break
+    if not versions:
+        print(f"  ! {repo}: no release asset matched {pattern.pattern}", file=sys.stderr)
+        return None
+
+    bid = spec.get("bundleIdentifier") or info["CFBundleIdentifier"]
+    icon_url = spec.get("iconURL", "")
+    if not icon_url and cfg.get("rawBaseURL"):
+        rel_path = f"icons/{bid}.png"
+        icon_path = os.path.join(ROOT, rel_path)
+        if not os.path.exists(icon_path):
+            zf = zf or open_remote_ipa(versions[0]["downloadURL"])
+            png = extract_icon(zf)
+            if png:
+                os.makedirs(os.path.dirname(icon_path), exist_ok=True)
+                with open(icon_path, "wb") as f:
+                    f.write(png)
+        if os.path.exists(icon_path):
+            icon_url = cfg["rawBaseURL"] + rel_path
+    return {
+        "name": spec.get("name") or info["CFBundleDisplayName"] or info["CFBundleName"] or bid,
+        "bundleIdentifier": bid,
+        "developerName": spec.get("developerName", repo.split("/")[0]),
+        "localizedDescription": spec.get("localizedDescription", f"Tracked from github.com/{repo}"),
+        "iconURL": icon_url,
+        "versions": versions,
+    }
+
+
 def main():
     config_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "config.json")
     cfg = load_json(config_path)
     merged = {}
 
+    def add(app):
+        app = normalize(app) if app else None
+        if app and app["bundleIdentifier"] not in merged:
+            merged[app["bundleIdentifier"]] = app
+            return True
+        return False
+
     local_path = os.path.join(ROOT, cfg.get("localApps", "apps.json"))
     local = load_json(local_path).get("apps", []) if os.path.exists(local_path) else []
-    for a in local:
-        a = normalize(a)
-        if a:
-            merged[a["bundleIdentifier"]] = a
-    print(f"local: {len(merged)} apps")
+    print(f"local: +{sum(add(a) for a in local)} apps")
+
+    meta_cache = load_json(META_CACHE) if os.path.exists(META_CACHE) else {}
+    for spec in cfg.get("githubReleases", []):
+        try:
+            ok = add(tracked_app(spec, cfg, meta_cache))
+            print(f"github {spec['repo']}: {'+1 app' if ok else 'skipped'}")
+        except Exception as e:
+            print(f"  ! github {spec['repo']} failed ({e})", file=sys.stderr)
+    os.makedirs(CACHE, exist_ok=True)
+    with open(META_CACHE, "w", encoding="utf-8") as f:
+        json.dump(meta_cache, f, indent=1)
 
     for up in cfg.get("upstreams", []):
         url = up["url"]
-        if "example.com" in url:
-            continue
         data = fetch(url)
         if not data:
             continue
         include = set(up.get("include") or [])
         exclude = set(up.get("exclude") or [])
-        added = 0
-        for a in data.get("apps", []):
-            a = normalize(a)
-            if not a:
-                continue
-            bid = a["bundleIdentifier"]
-            if (include and bid not in include) or bid in exclude or bid in merged:
-                continue
-            merged[bid] = a
-            added += 1
+        added = sum(add(a) for a in data.get("apps", [])
+                    if a.get("bundleIdentifier")
+                    and not (include and a["bundleIdentifier"] not in include)
+                    and a["bundleIdentifier"] not in exclude)
         print(f"{url}: +{added} apps")
 
     source = {

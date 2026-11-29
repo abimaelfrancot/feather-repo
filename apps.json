@@ -1,3 +1,22 @@
 {
-  "apps": []
+  "apps": [
+    {
+      "name": "SportApp",
+      "bundleIdentifier": "com.jobfranco.sportapp",
+      "developerName": "Abimael Franco",
+      "localizedDescription": "My sports app.",
+      "iconURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/icons/com.jobfranco.sportapp.png",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-11-28",
+          "localizedDescription": "",
+          "downloadURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/SportApp-1.0.0.ipa",
+          "size": 14784880,
+          "minOSVersion": "16.4"
+        }
+      ]
+    }
+  ]
 }

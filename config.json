@@ -1,21 +1,30 @@
 {
-  "name": "My Feather Repo",
+  "name": "Abimael's Feather Repo",
   "identifier": "com.abimaelfrancot.repo",
-  "subtitle": "My apps plus a few favorite sources",
+  "subtitle": "My apps plus a few favorites",
   "description": "A combined source for Feather.",
   "iconURL": "",
-  "website": "",
+  "website": "https://github.com/abimaelfrancot/feather-repo",
   "tintColor": "#848ef9",
 
   "output": "source.json",
   "localApps": "apps.json",
   "releaseBaseURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/",
+  "rawBaseURL": "https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/",
+
+  "githubReleases": [
+    {
+      "repo": "itzzace/ytkace",
+      "asset": "^YTKACE_[0-9.]+_YouTube_[0-9.]+\\.ipa$",
+      "name": "YTKACE",
+      "developerName": "itzzace",
+      "localizedDescription": "YouTube with the YTKACE tweak. Auto-tracked from github.com/itzzace/ytkace releases.",
+      "maxVersions": 5
+    }
+  ],
 
   "upstreams": [
-    {
-      "url": "https://example.com/some-existing-source.json",
-      "include": [],
-      "exclude": []
-    }
+    { "url": "https://gorlev.github.io/stremio-altstore/stremio-ios.json", "include": [], "exclude": [] },
+    { "url": "https://raw.githubusercontent.com/samj-exe/taurus/stable/altstore-source.json", "include": [], "exclude": [] }
   ]
 }

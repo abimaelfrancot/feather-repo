@@ -29,7 +29,18 @@ Add each source URL to `upstreams` in `config.json`:
 - `include`: if it's non-empty, only those bundle IDs are pulled from that source
 - `exclude`: those bundle IDs are skipped
 
-If the same bundle ID shows up more than once, your `apps.json` wins. After that, the upstream listed first wins.
+If the same bundle ID shows up more than once, the winner is `apps.json`, then `githubReleases`, then upstreams in the order listed.
+
+## Auto-tracking a GitHub repo's releases
+
+Add the repo under `githubReleases` in `config.json`:
+
+```json
+{ "repo": "owner/name", "asset": "regex matching the .ipa filename", "name": "Display name", "maxVersions": 5 }
+```
+
+On every build the latest releases are checked. Only Info.plist and the icon are read from each IPA, using partial downloads,
+so new versions show up within 6 hours without anything being stored in this repo.
 
 ## Adding your own IPA
 

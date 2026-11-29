@@ -12,21 +12,19 @@ import argparse
 import datetime
 import json
 import os
-import plistlib
-import re
+import sys
 import urllib.parse
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ipa_utils import extract_icon, read_info as _read_info  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def read_info(ipa):
     with zipfile.ZipFile(ipa) as z:
-        names = [n for n in z.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n)]
-        if not names:
-            raise SystemExit(f"{ipa}: no Payload/*.app/Info.plist found - is this a real IPA?")
-        with z.open(names[0]) as f:
-            return plistlib.load(f)
+        return _read_info(z), extract_icon(z)
 
 
 def main():
@@ -45,7 +43,7 @@ def main():
     with open(apps_path, encoding="utf-8") as f:
         data = json.load(f)
 
-    info = read_info(args.ipa)
+    info, icon_png = read_info(args.ipa)
     bid = info["CFBundleIdentifier"]
     name = info.get("CFBundleDisplayName") or info.get("CFBundleName") or bid
     version = info.get("CFBundleShortVersionString") or info.get("CFBundleVersion", "1.0")
@@ -76,6 +74,13 @@ def main():
     else:
         action = "updated"
     app["versions"] = [entry] + [v for v in app.get("versions", []) if v.get("version") != version]
+    if args.icon is None and icon_png and cfg.get("rawBaseURL"):
+        rel = f"icons/{bid}.png"
+        os.makedirs(os.path.join(ROOT, "icons"), exist_ok=True)
+        with open(os.path.join(ROOT, rel), "wb") as f:
+            f.write(icon_png)
+        args.icon = cfg["rawBaseURL"] + rel
+        print(f"saved icon -> {rel}")
     for key, val in (("iconURL", args.icon), ("developerName", args.developer),
                      ("localizedDescription", args.description)):
         if val is not None:
