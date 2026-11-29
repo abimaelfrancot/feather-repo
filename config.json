@@ -1,0 +1,21 @@
+{
+  "name": "My Feather Repo",
+  "identifier": "com.abimaelfrancot.repo",
+  "subtitle": "My apps plus a few favorite sources",
+  "description": "A combined source for Feather.",
+  "iconURL": "",
+  "website": "",
+  "tintColor": "#848ef9",
+
+  "output": "source.json",
+  "localApps": "apps.json",
+  "releaseBaseURL": "https://github.com/abimaelfrancot/feather-repo/releases/download/ipas/",
+
+  "upstreams": [
+    {
+      "url": "https://example.com/some-existing-source.json",
+      "include": [],
+      "exclude": []
+    }
+  ]
+}

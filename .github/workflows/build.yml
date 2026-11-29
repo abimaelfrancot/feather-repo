@@ -1,0 +1,32 @@
+name: Build source
+
+on:
+  push:
+    paths: ["config.json", "apps.json", "scripts/**"]
+  schedule:
+    - cron: "0 */6 * * *"   # re-pull upstream repos every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: upstream-${{ github.run_id }}
+          restore-keys: upstream-
+      - run: python3 scripts/build.py
+      - name: Commit source.json if changed
+        run: |
+          if ! git diff --quiet -- source.json || [ -n "$(git ls-files --others -- source.json)" ]; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add source.json
+            git commit -m "Update source.json"
+            git push
+          fi

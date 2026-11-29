@@ -1,0 +1,3 @@
+*.ipa
+.cache/
+__pycache__/
