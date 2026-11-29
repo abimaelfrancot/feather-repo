@@ -16,7 +16,8 @@ One Feather source that combines your own IPAs with apps pulled from existing so
    (they don't go in the repo itself, because git files are capped at 100 MB).
 4. Under Settings → Actions → General → Workflow permissions, choose "Read and write".
 5. In Feather, go to Sources → add:
-   `https://raw.githubusercontent.com/abimaelfrancot/feather-repo/main/source.json`
+   `https://raw.githubusercontent.com/abimaelfrancot/feather-repo/refs/heads/main/source.json`
+   (the `refs/heads/` form avoids a stale cached copy GitHub sometimes serves for the short `main/` URL)
 
 ## Adding existing repos
 
